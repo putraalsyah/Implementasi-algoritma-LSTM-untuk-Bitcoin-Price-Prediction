@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitcoin Price Prediction - LSTM Model</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .info-section {
+            margin-bottom: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            border-left: 5px solid #667eea;
+        }
+
+        .info-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.8rem;
+        }
+
+        .info-section p {
+            color: #555;
+            line-height: 1.8;
+            font-size: 1.05rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card h3 {
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .prediction-section {
+            margin-top: 40px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+
+        .prediction-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-predict {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .btn-predict:hover {
+            transform: scale(1.02);
+        }
+
+        .btn-predict:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .result-box {
+            margin-top: 30px;
+            padding: 25px;
+            background: white;
+            border-radius: 15px;
+            border: 2px solid #667eea;
+            display: none;
+        }
+
+        .result-box.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-box h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .predicted-price {
+            text-align: center;
+            font-size: 2.5rem;
+            color: #764ba2;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .chart-container {
+            margin-top: 40px;
+            padding: 30px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-container h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .chart-placeholder {
+            width: 100%;
+            height: 400px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 1.2rem;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 30px;
+            padding: 20px;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🪙 Bitcoin Price Prediction</h1>
+            <p>Prediksi Harga Bitcoin Menggunakan LSTM Deep Learning</p>
+        </div>
+
+        <div class="content">
+            <div class="info-section">
+                <h2>📊 Tentang Model</h2>
+                <p>
+                    Model prediksi ini menggunakan algoritma Long Short-Term Memory (LSTM), 
+                    sebuah jenis Recurrent Neural Network yang dirancang khusus untuk 
+                    menangkap pola temporal dalam data time series. Model dilatih dengan 
+                    data historis harga Bitcoin dari tahun 2012 hingga 2025 dan mampu 
+                    memprediksi harga penutupan Bitcoin untuk hari berikutnya berdasarkan 
+                    data 60 hari sebelumnya.
+                </p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Total Data</h3>
+                    <div class="value">5,042</div>
+                    <p>Hari Observasi</p>
+                </div>
+                <div class="stat-card">
+                    <h3>RMSE Model</h3>
+                    <div class="value">$4,576</div>
+                    <p>Root Mean Squared Error</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Akurasi</h3>
+                    <div class="value">92.91%</div>
+                    <p>Error Relatif 7.09%</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Timesteps</h3>
+                    <div class="value">60</div>
+                    <p>Hari Data Input</p>
+                </div>
+            </div>
+
+            <div class="prediction-section">
+                <h2>🔮 Prediksi Harga Bitcoin</h2>
+                <form id="predictionForm">
+                    <div class="input-group">
+                        <label for="currentPrice">Harga Bitcoin Saat Ini (USD)</label>
+                        <input type="number" id="currentPrice" 
+                               placeholder="Masukkan harga Bitcoin saat ini" 
+                               step="0.01" required>
+                    </div>
+                    <button type="submit" class="btn-predict" id="predictBtn">
+                        Prediksi Harga Besok
+                    </button>
+                </form>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 15px; color: #667eea; font-weight: 600;">
+                        Memproses prediksi...
+                    </p>
+                </div>
+
+                <div class="result-box" id="resultBox">
+                    <h3>📈 Hasil Prediksi</h3>
+                    <div class="predicted-price" id="predictedPrice">
+                        $0.00
+                    </div>
+                    <p style="text-align: center; color: #666;">
+                        Prediksi Harga Penutupan Bitcoin Untuk Besok
+                    </p>
+                    <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; 
+                                border-radius: 10px; text-align: center;">
+                        <p style="color: #555; font-size: 0.95rem;">
+                            <strong>Perubahan:</strong> 
+                            <span id="priceChange" style="font-weight: bold;">+$0.00 (0.00%)</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h2>📉 Visualisasi Prediksi vs Aktual</h2>
+                <div class="chart-placeholder">
+                    <img src="/static/prediction_plot.png" alt="Prediction Chart" 
+                         style="max-width: 100%; height: auto; display: none;" 
+                         id="chartImage"
+                         onerror="this.style.display='none'; 
+                                  this.parentElement.innerHTML='Grafik akan muncul setelah model melakukan prediksi'">
+                </div>
+            </div>
+
+            <div class="info-section" style="margin-top: 30px;">
+                <h2>⚠️ Disclaimer</h2>
+                <p>
+                    Model prediksi ini dibuat untuk tujuan edukatif dan penelitian. 
+                    Hasil prediksi tidak boleh dijadikan satu-satunya dasar untuk 
+                    keputusan investasi. Pasar cryptocurrency sangat volatil dan 
+                    dipengaruhi oleh banyak faktor eksternal yang tidak dapat diprediksi 
+                    oleh model. Selalu lakukan riset mendalam dan konsultasi dengan 
+                    ahli keuangan sebelum melakukan investasi.
+                </p>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>© 2025 Bitcoin LSTM Prediction | Tugas Akhir Pembelajaran Mesin</p>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('predictionForm');
+        const loading = document.getElementById('loading');
+        const resultBox = document.getElementById('resultBox');
+        const predictedPrice = document.getElementById('predictedPrice');
+        const priceChange = document.getElementById('priceChange');
+        const predictBtn = document.getElementById('predictBtn');
+        const chartImage = document.getElementById('chartImage');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const currentPrice = parseFloat(document.getElementById('currentPrice').value);
+            
+            if (isNaN(currentPrice) || currentPrice <= 0) {
+                alert('Masukkan harga Bitcoin yang valid!');
+                return;
+            }
+
+            // Show loading
+            loading.classList.add('show');
+            resultBox.classList.remove('show');
+            predictBtn.disabled = true;
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        current_price: currentPrice
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    const predicted = data.predicted_price;
+                    const change = predicted - currentPrice;
+                    const changePercent = (change / currentPrice) * 100;
+
+                    predictedPrice.textContent = `$${predicted.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
+                    
+                    const changeText = change >= 0 ? '+' : '';
+                    const changeColor = change >= 0 ? '#10b981' : '#ef4444';
+                    priceChange.innerHTML = `${changeText}$${Math.abs(change).toFixed(2)} (${changePercent.toFixed(2)}%)`;
+                    priceChange.style.color = changeColor;
+
+                    resultBox.classList.add('show');
+
+                    // Load chart if available
+                    if (data.chart_url) {
+                        chartImage.src = data.chart_url + '?t=' + new Date().getTime();
+                        chartImage.style.display = 'block';
+                    }
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Terjadi kesalahan saat melakukan prediksi. Silakan coba lagi.');
+            } finally {
+                loading.classList.remove('show');
+                predictBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
